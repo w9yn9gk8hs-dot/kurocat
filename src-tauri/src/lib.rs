@@ -1106,6 +1106,63 @@ fn open_release_page() {
 }
 
 #[tauri::command]
+fn open_named_app(key: String) -> Result<(), String> {
+    let candidates: &[&str] = match key.as_str() {
+        "tavern" => &["SillyTavern"],
+        "bookkeeping" => &["记账", "记账网页版"],
+        "veil" => &["VEIL"],
+        _ => return Err(format!("unknown quick app key: {key}")),
+    };
+
+    #[cfg(target_os = "macos")]
+    {
+        let home_applications = std::env::var_os("HOME")
+            .map(|home| std::path::PathBuf::from(home).join("Applications"));
+
+        for name in candidates {
+            let mut app_paths = vec![std::path::PathBuf::from(format!("/Applications/{name}.app"))];
+            if let Some(dir) = &home_applications {
+                app_paths.push(dir.join(format!("{name}.app")));
+            }
+            for app_path in app_paths {
+                if app_path.exists() {
+                    let status = std::process::Command::new("/usr/bin/open")
+                        .arg(&app_path)
+                        .status()
+                        .map_err(|err| format!("打开 {} 失败: {err}", app_path.display()))?;
+                    if status.success() {
+                        return Ok(());
+                    }
+                }
+            }
+        }
+
+        for name in candidates {
+            if let Ok(status) = std::process::Command::new("/usr/bin/open")
+                .arg("-a")
+                .arg(name)
+                .status()
+            {
+                if status.success() {
+                    return Ok(());
+                }
+            }
+        }
+
+        Err(format!(
+            "未找到 app（已尝试 {}），请确认它在「应用程序」文件夹里",
+            candidates.join(" / ")
+        ))
+    }
+
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = candidates;
+        Err("快捷入口仅支持 macOS".into())
+    }
+}
+
+#[tauri::command]
 fn open_hachiware_release_page() {
     updater::open_hachiware_release_page();
 }
@@ -2897,6 +2954,7 @@ pub fn run() {
             install_update,
             open_release_page,
             open_hachiware_release_page,
+            open_named_app,
             quit_app,
         ])
         .run(tauri::generate_context!())
