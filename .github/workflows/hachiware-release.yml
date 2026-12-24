@@ -17,16 +17,12 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: windows-latest
-            targets: x86_64-pc-windows-msvc
-            script: tauri:build:hachiware
-            artifact: KuroCatHachiware-Windows-x64
           - os: macos-26-intel
             targets: aarch64-apple-darwin,x86_64-apple-darwin
             script: tauri:build:hachiware:macos
             artifact: KuroCatHachiware-macOS-universal
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 120
     defaults:
       run:
         shell: bash
