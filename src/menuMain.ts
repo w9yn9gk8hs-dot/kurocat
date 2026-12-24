@@ -638,6 +638,24 @@ async function bootstrap(): Promise<void> {
     }
 
     switch (target.dataset.action) {
+      case 'toggle-quick-apps': {
+        const group = document.getElementById('quick-apps-group');
+        if (group) {
+          const open = group.style.display === 'none';
+          group.style.display = open ? '' : 'none';
+          target.setAttribute('aria-expanded', String(open));
+          target.classList.toggle('active', open);
+        }
+        break;
+      }
+      case 'open-quick-app': {
+        const key = target.dataset.quickApp;
+        if (key === 'tavern' || key === 'bookkeeping' || key === 'veil') {
+          closeMenu();
+          invoke('open_named_app', { key }).catch((e) => console.error(e));
+        }
+        break;
+      }
       case 'feather-wand':
         if (target instanceof HTMLButtonElement && INTERACTION_MODES && !isWin7) void toggleFeatherWand(target);
         break;
